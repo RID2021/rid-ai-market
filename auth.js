@@ -417,6 +417,8 @@
 
   async function setupAdmin() {
     $("#admin-open").hidden = false;
+    // 관리자 페이지(admin.html: 애셋 지우기·휴지통) 링크는 서버가 관리자라고 답할 때만 보인다 (지우기 자체도 서버가 다시 확인한다)
+    sb.rpc("is_admin").then(({ data }) => { $("#admin-page").hidden = data !== true; }, () => {});
     await loadMembers();
     $("#admin-open").onclick = async () => {
       try { await loadMembers(); } catch (e) { alert(`회원 목록을 받지 못했습니다: ${e.message}`); return; }

@@ -240,6 +240,7 @@ body.gated .search, body.gated .icons { visibility: hidden; }
 #gate-logout { margin-top: 16px; }
 
 /* 헤더 계정·관리 */
+a.pill-btn { color: var(--ink); text-decoration: none; }
 .pill-btn { border: 0; background: var(--soft); border-radius: 999px; padding: 0 16px; height: 40px; align-self: center; font-weight: 700; font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
 .badge.inline { position: static; }
 .avatar-btn { width: 40px; height: 40px; align-self: center; border-radius: 50%; border: 0; padding: 0; overflow: hidden; background: var(--ink); color: #fff; font-weight: 800; cursor: pointer; display: grid; place-items: center; }

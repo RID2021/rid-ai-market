@@ -51,11 +51,19 @@
       .split(/\s+/).filter(Boolean).slice(0, 6);
   }
 
+  // 등록 날짜 범위 (관리자 페이지): from·to는 'YYYY-MM-DD', to 날짜까지 포함. 날짜 없는 것('')은 from이 있으면 빠진다
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const dayAfter = (d) => new Date(Date.parse(`${d}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+  const dateRange = (from, to) => [DAY_RE.test(from || "") ? from : "", DAY_RE.test(to || "") ? dayAfter(to) : ""];
+
   // ---------- 서버 (Supabase) ----------
   function serverSource(sb) {
-    function filtered(query, { group, q, facets = [] }) {
+    function filtered(query, { group, q, facets = [], from = "", to = "" }) {
       if (group && GROUP_WHERE[group]) query = query.eq(`data->>${GROUP_WHERE[group][0]}`, GROUP_WHERE[group][1]);
       else query = query.neq("id", META_ID);
+      const [gte, lt] = dateRange(from, to);
+      if (gte) query = query.gte("data->>added", gte);
+      if (lt) query = query.lt("data->>added", lt);
       // 세부 분류: 고른 것을 모두 가진 애셋만 (jsonb 포함 검사)
       if (facets.length) query = query.contains("data->facets", JSON.stringify(facets));
       for (const w of words(q)) {
@@ -81,13 +89,13 @@
       .then(({ data, error }) => { if (error) throw error; return data ?? {}; })
       .catch((e) => { metaP = null; throw e; }));
     return {
-      async page({ group = "", q = "", sort = "new", offset = 0, limit = PAGE, facets = [] } = {}) {
+      async page({ group = "", q = "", sort = "new", offset = 0, limit = PAGE, facets = [], from = "", to = "" } = {}) {
         // 전체 개수는 첫 묶음에서만 센다 (수만 행에서 묶음마다 전체를 다시 세지 않게). 다음 묶음은 total: null
-        const { data, error, count } = await sorted(filtered(sb.from("assets").select("data", offset === 0 ? { count: "exact" } : {}), { group, q, facets }), sort)
+        const { data, error, count } = await sorted(filtered(sb.from("assets").select("data", offset === 0 ? { count: "exact" } : {}), { group, q, facets, from, to }), sort)
           .range(offset, offset + limit - 1);
         // 결과보다 뒤쪽을 달라고 하면 서버가 '범위 없음'(416)으로 답한다 (보는 사이 애셋이 줄어든 경우) → 빈 묶음
         if (error && (error.code === "PGRST103" || /range not satisfiable/i.test(error.message))) {
-          const { count: n, error: e2 } = await filtered(sb.from("assets").select("id", { count: "exact", head: true }), { group, q, facets });
+          const { count: n, error: e2 } = await filtered(sb.from("assets").select("id", { count: "exact", head: true }), { group, q, facets, from, to });
           if (e2) throw fail("목록", e2);
           return { items: [], total: n ?? 0 };
         }
@@ -151,8 +159,10 @@
     if (sort === "score") return (a, b) => scoreDesc(a, b) || cmp(a.id, b.id);
     return (a, b) => cmp(b.added || "", a.added || "") || scoreDesc(a, b) || cmp(a.id, b.id);
   }
-  function localMatch(it, { group, q, facets = [] }) {
+  function localMatch(it, { group, q, facets = [], from = "", to = "" }) {
     if (!groupMatch(it, group)) return false;
+    const [gte, lt] = dateRange(from, to), a = it.added ?? "";
+    if ((gte && !(a >= gte)) || (lt && !(a < lt))) return false;
     if (facets.length && !facets.every((f) => (it.facets ?? []).includes(f))) return false;
     const ws = words(q);
     if (!ws.length) return true;
@@ -162,8 +172,8 @@
   function localSource(all) {
     const byId = new Map(all.map((it) => [it.id, it]));
     return {
-      async page({ group = "", q = "", sort = "new", offset = 0, limit = PAGE, facets = [] } = {}) {
-        const list = all.filter((it) => localMatch(it, { group, q, facets })).sort(localCompare(sort));
+      async page({ group = "", q = "", sort = "new", offset = 0, limit = PAGE, facets = [], from = "", to = "" } = {}) {
+        const list = all.filter((it) => localMatch(it, { group, q, facets, from, to })).sort(localCompare(sort));
         return { items: list.slice(offset, offset + limit), total: list.length };
       },
       async counts() { return countsOf(all); },

@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>관리자 · RID AI MARKET</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="favicon.png?v=5fad11d18d">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/static/pretendard.css" integrity="sha384-STKhRt1NV3HXjdmg+AShIj4xPalD60MD7yH6ukZ6j92lz4b5f/7O/FB+LFVBipAU" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="style.css?v=5b1126f81e">
+  <link rel="stylesheet" href="admin.css?v=7c91d4793a">
+</head>
+<body class="adm">
+  <header class="top">
+    <div class="wrap top-row">
+      <a class="logo" href="./" aria-label="RID AI MARKET 마켓으로">
+        <span class="mark" aria-hidden="true">R</span>
+        <span class="word"><b>RID</b><small>ROCKET IN DESIGN</small></span>
+        <span class="market">관리자</span>
+      </a>
+      <span id="who" class="adm-who"></span>
+      <a class="pill-btn" href="./">← 마켓으로</a>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <p id="gate" class="adm-gate">관리자인지 확인하는 중…</p>
+
+    <div id="panel" hidden>
+      <div class="admin-switch" role="tablist" aria-label="관리 화면">
+        <button class="seg" type="button" role="tab" id="tab-assets" aria-controls="view-assets" aria-selected="true">애셋</button>
+        <button class="seg" type="button" role="tab" id="tab-trash" aria-controls="view-trash" aria-selected="false">휴지통</button>
+        <button class="seg" type="button" role="tab" id="tab-log" aria-controls="view-log" aria-selected="false">삭제 기록</button>
+      </div>
+
+      <!-- 애셋 찾기·지우기 -->
+      <section id="view-assets" role="tabpanel" aria-labelledby="tab-assets">
+        <form id="filters" class="adm-filters">
+          <label>갈래
+            <select id="f-group"><option value="">전체</option></select>
+          </label>
+          <label class="grow">검색어
+            <input id="f-q" type="search" placeholder="이름·태그·분류·id" autocomplete="off">
+          </label>
+          <label>등록일부터
+            <input id="f-from" type="date">
+          </label>
+          <label>까지
+            <input id="f-to" type="date">
+          </label>
+          <label>정렬
+            <select id="f-sort">
+              <option value="new">최신순</option>
+              <option value="name">이름순</option>
+              <option value="score">검수 점수순</option>
+            </select>
+          </label>
+          <button class="btn dark" type="submit">찾기</button>
+        </form>
+
+        <div class="adm-bar">
+          <span id="a-count" class="count" aria-live="polite"></span>
+          <span class="spacer"></span>
+          <button id="a-all" class="btn" type="button">보이는 것 모두 선택</button>
+          <button id="a-none" class="btn" type="button">선택 해제</button>
+          <button id="a-trash" class="btn danger" type="button" disabled>선택한 0개 지우기</button>
+        </div>
+        <ul id="a-grid" class="adm-grid"></ul>
+        <p id="a-empty" class="empty" hidden>찾는 애셋이 없습니다.</p>
+        <p class="adm-more"><button id="a-more" class="btn" type="button" hidden>더 보기</button></p>
+      </section>
+
+      <!-- 휴지통 -->
+      <section id="view-trash" role="tabpanel" aria-labelledby="tab-trash" hidden>
+        <p class="note adm-note">지운 애셋은 마켓 목록에서 바로 빠지고, 그림 파일은 휴지통에 있는 동안 그대로 남아 되돌릴 수 있습니다. <b>영구 삭제</b>하면 되돌릴 수 없고, 다음 동기화 때 그림 파일(NCP)도 지워집니다. 어느 컴퓨터에서 다시 올려도 지운 애셋은 되살아나지 않습니다.</p>
+        <div class="adm-bar">
+          <div id="t-tabs" class="chips small" role="group" aria-label="휴지통 보기"></div>
+          <span class="spacer"></span>
+          <button id="t-all" class="btn" type="button">모두 선택</button>
+          <button id="t-restore" class="btn dark" type="button" disabled>되돌리기</button>
+          <button id="t-purge" class="btn danger" type="button" disabled>영구 삭제</button>
+        </div>
+        <ul id="t-grid" class="adm-grid"></ul>
+        <p id="t-empty" class="empty" hidden>휴지통이 비어 있습니다.</p>
+      </section>
+
+      <!-- 기록 -->
+      <section id="view-log" role="tabpanel" aria-labelledby="tab-log" hidden>
+        <p class="note adm-note">최근 300건. 누가 언제 지우고·되돌리고·영구 삭제했는지 남깁니다.</p>
+        <div class="adm-table">
+          <table>
+            <thead><tr><th scope="col">시각</th><th scope="col">한 일</th><th scope="col">애셋</th><th scope="col">관리자</th></tr></thead>
+            <tbody id="l-body"></tbody>
+          </table>
+        </div>
+        <p id="l-empty" class="empty" hidden>아직 기록이 없습니다.</p>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="c-title" aria-describedby="c-desc">
+    <form method="dialog" class="adm-confirm">
+      <h1 id="c-title"></h1>
+      <p id="c-desc"></p>
+      <ul id="c-list" class="adm-clist"></ul>
+      <div class="adm-cbtns">
+        <button class="btn" value="cancel" autofocus>취소</button>
+        <button id="c-ok" class="btn danger" value="ok"></button>
+      </div>
+    </form>
+  </dialog>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.2/dist/umd/supabase.min.js"></script>
+  <script src="config.js?v=61fb00a468"></script>
+  <script src="data.js?v=ccebb4ae89"></script>
+  <script src="admin.js?v=0621a776fe"></script>
+</body>
+</html>
