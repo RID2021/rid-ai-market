@@ -44,11 +44,12 @@
   }
 
   // 확인 대화상자: 고른 것의 이름을 보여 주고 '취소'에 먼저 초점을 둔다. 확인을 누르면 true
-  function confirmBox({ title, desc, names, ok }) {
+  function confirmBox({ title, desc, names, ok, safe = false }) {
     const dlg = $("#confirm");
     $("#c-title").textContent = title;
     $("#c-desc").textContent = desc;
     $("#c-ok").textContent = ok;
+    $("#c-ok").className = safe ? "btn dark" : "btn danger"; // 되돌리기처럼 위험하지 않은 일은 빨간색을 쓰지 않는다
     const shown = names.slice(0, 12).map((n) => el("li", { text: n }));
     if (names.length > 12) shown.push(el("li", { text: `… 외 ${names.length - 12}개` }));
     $("#c-list").replaceChildren(...shown);
@@ -189,7 +190,7 @@
     if (!ids.length) return;
     const restore = kind === "restore";
     const yes = await confirmBox(restore
-      ? { title: `애셋 ${ids.length}개를 되돌릴까요?`, desc: "마켓 목록에 바로 다시 나옵니다.", names: [...T.sel.values()], ok: `${ids.length}개 되돌리기` }
+      ? { title: `애셋 ${ids.length}개를 되돌릴까요?`, desc: "마켓 목록에 바로 다시 나옵니다.", names: [...T.sel.values()], ok: `${ids.length}개 되돌리기`, safe: true }
       : { title: `애셋 ${ids.length}개를 영구 삭제할까요?`, desc: "되돌릴 수 없습니다. 다음 동기화 때 그림 파일(NCP)도 지워집니다. 지운 기록과 id는 남아 다시 올라오지 않습니다.", names: [...T.sel.values()], ok: `${ids.length}개 영구 삭제` });
     if (!yes) return;
     try {
